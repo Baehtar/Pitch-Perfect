@@ -1,0 +1,43 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Pitchperfect" Manufacturer="Pitchperfect" Version="1.3.0"
+           UpgradeCode="9FA46B20-2EE8-4620-814F-6168533F474C" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Pitchperfect is already installed."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Icon Id="StudioIcon" SourceFile="Pitchperfect.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="StudioIcon"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Pitchperfect"/>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Editor" Title="Pitchperfect" Level="1">
+      <ComponentGroupRef Id="StudioFiles"/>
+    </Feature>
+    <ComponentGroup Id="StudioFiles" Directory="INSTALLFOLDER">
+      <Component Id="SeparationModel" Guid="21B36FA4-BAED-41CA-A7FD-CDF4002045BE">
+        <File Source="$(var.AppDir)/htdemucs.onnx"/>
+        <File Source="$(var.AppDir)/Demucs-LICENSE.md"/>
+        <File Source="$(var.AppDir)/ORT-LICENSE.txt"/>
+        <File Source="$(var.AppDir)/ORT-NOTICES.txt"/>
+        <RegistryValue Root="HKCU" Key="Software\Pitchperfect\Installer" Name="Separation" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+      <Component Id="DesktopEditor" Guid="8B0B92CE-D96B-44BE-8CAF-0A421FB98D47">
+        <File Id="PitchperfectExe" Source="$(var.AppDir)/Pitchperfect.exe"/>
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Pitchperfect"
+                  Target="[#PitchperfectExe]" WorkingDirectory="INSTALLFOLDER" Icon="StudioIcon"
+                  Description="Edit and tune a vocal recording"/>
+        <RegistryValue Root="HKCU" Key="Software\Pitchperfect\Installer" Name="Editor" Type="integer" Value="1" KeyPath="yes"/>
+        <RemoveFolder Id="RemoveEditorDirectory" On="uninstall"/>
+      </Component>
+      <Component Id="WebViewLibraries" Guid="DDA727B4-9977-42AE-BAE7-3B80B51DD47F">
+        <File Source="$(var.AppDir)/Microsoft.Web.WebView2.Core.dll"/>
+        <File Source="$(var.AppDir)/Microsoft.Web.WebView2.WinForms.dll"/>
+        <File Source="$(var.AppDir)/WebView2Loader.dll"/>
+        <File Source="$(var.AppDir)/WebView2-LICENSE.txt"/>
+        <File Source="$(var.AppDir)/WebView2-NOTICE.txt"/>
+        <RegistryValue Root="HKCU" Key="Software\Pitchperfect\Installer" Name="WebView" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </ComponentGroup>
+  </Package>
+</Wix>

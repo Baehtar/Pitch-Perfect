@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <title>Pitchperfect · Vocal pitch editor</title>
+  <meta name="description" content="Inspect and tune passages of a solo vocal recording in your browser.">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="brand"><img src="./mark.svg" alt="" width="36" height="36"><span>pitchperfect</span></div>
+      <div class="mast-divider"></div><span class="mast-context">Vocal workstation</span>
+      <div class="mast-right"><span class="local"><i></i>Local processing</span><span class="mast-divider"></span><button class="quiet shortcuts" id="help" aria-label="Keyboard shortcuts"><i data-icon="keyboard"></i><span>Shortcuts</span></button></div>
+    </div>
+  </header>
+  <main>
+    <div class="workspace-tabs" role="tablist" aria-label="Vocal workstation">
+      <button id="tab-editor" role="tab" aria-selected="true" aria-controls="editor-panel"><i data-icon="timeline"></i>Pitch editor</button>
+      <button id="tab-record" role="tab" aria-selected="false" aria-controls="record-panel" tabindex="-1"><i data-icon="mic"></i>Record</button>
+      <button id="tab-stems" role="tab" aria-selected="false" aria-controls="stems-panel" tabindex="-1"><i data-icon="sliders"></i>Backing track</button>
+    </div>
+    <div id="editor-panel" role="tabpanel" aria-labelledby="tab-editor">
+    <section class="intro">
+      <canvas class="studio-art" id="studio-art" aria-hidden="true"></canvas>
+      <div class="intro-copy">
+        <h1>Pitch editor</h1><p>Tune a vocal to your song key, then refine individual notes.</p>
+        <div class="actions">
+          <button id="import" class="button outline"><i data-icon="upload"></i>Import audio</button>
+          <button id="export" class="button primary"><i data-icon="download"></i>Export WAV</button>
+          <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm,.aiff" hidden>
+        </div>
+      </div>
+    </section>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section class="panel key-strip" aria-labelledby="key-heading">
+      <div class="key-copy">
+        <div class="heading"><i data-icon="tune"></i><h2 id="key-heading">Auto-tune to key</h2></div>
+        <p id="key-status" role="status">Choose a key for this vocal and future imports.</p>
+      </div>
+      <label class="key-field" for="song-key">Song key
+        <span><select id="song-key" aria-describedby="key-status"><option value="">Off · choose a key</option></select><i data-icon="chevron"></i></span>
+      </label>
+    </section>
+    <section class="panel recording" aria-label="Vocal recording">
+      <div class="track-art" aria-hidden="true"><div class="record-disc"></div><div class="record-cut"></div></div>
+      <div class="track-info"><div class="overline">Audio source</div><h2 id="track-name">Vocal sketch</h2><div class="track-meta" id="track-meta">Loading demo…</div></div>
+      <div class="wave-wrap" title="Click the waveform to seek"><canvas id="wave" role="slider" aria-label="Recording position" aria-valuemin="0" aria-valuenow="0" tabindex="0"></canvas></div>
+      <div class="duration"><div class="overline">Duration</div><span id="duration">00:12.00</span></div>
+    </section>
+    <div class="workspace">
+      <section class="panel timeline">
+        <div class="panel-head"><div class="heading"><i data-icon="timeline"></i><h2>Pitch timeline</h2></div>
+          <div class="zoom"><button class="icon" id="zoom-out" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button><span id="zoom-level">1×</span><button class="icon" id="zoom-in" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button><span class="small-divider"></span><button class="icon" id="fit" aria-label="Fit recording" title="Fit recording"><i data-icon="fit"></i></button></div>
+        </div>
+        <div class="plot"><canvas id="plot" aria-label="Pitch by time. Click a note or drag to select a time range. Use the time fields in the inspector for keyboard selection." tabindex="0"></canvas><div class="busy" id="busy" role="status">Analyzing vocal…</div></div>
+        <div class="legend"><span><b class="note-key"></b>Detected note</span><span><i data-icon="contour"></i>Pitch contour</span><span><b class="selected-key"></b>Selection</span></div>
+        <label class="guide-switch" id="guide-row" hidden><input type="checkbox" id="show-guide" checked>Show original vocal melody</label>
+        <div class="transport">
+          <button class="play" id="play" aria-label="Play" title="Play / pause (Space)"><i data-icon="play"></i></button>
+          <button class="icon" id="rewind" aria-label="Go to beginning" title="Go to beginning"><i data-icon="rewind"></i></button>
+          <button class="icon" id="loop" aria-pressed="false" aria-label="Loop selection" title="Loop selection (L)"><i data-icon="loop"></i></button>
+          <span class="transport-divider"></span><span class="clock" id="clock">00:00.00</span>
+          <div class="compare" role="group" aria-label="Playback version"><button id="original" aria-pressed="true">Original</button><button id="tuned" aria-pressed="false">Tuned</button></div>
+        </div>
+      </section>
+      <aside class="panel inspector">
+        <div class="panel-head"><div class="heading"><i data-icon="sliders"></i><h2>Note inspector</h2></div></div>
+        <div class="inspect-body">
+          <div class="pitch-summary"><div class="overline">Source pitch</div>
+          <div class="detected"><strong id="detected">—</strong><span id="freq">— Hz</span><div class="mini-contour"><canvas id="mini" aria-hidden="true"></canvas></div></div>
+          </div>
+          <div class="range-fields">
+            <label>Start <span class="field"><input id="start" type="number" min="0" step="0.01" aria-label="Selection start in seconds"><span>s</span></span></label>
+            <label>End <span class="field"><input id="end" type="number" min="0" step="0.01" aria-label="Selection end in seconds"><span>s</span></span></label>
+          </div>
+          <div class="field-divider"></div>
+          <label class="field-title" for="target">Target note</label>
+          <div class="target-step"><button id="down" class="icon" aria-label="Lower target note"><i data-icon="minus"></i></button><div class="target-select"><select id="target"></select><i data-icon="chevron"></i></div><button id="up" class="icon" aria-label="Raise target note"><i data-icon="plus"></i></button></div>
+          <label class="strength-label" for="strength">Correction strength <output id="amount">100%</output></label>
+          <input type="range" min="0" max="100" step="1" value="100" id="strength">
+          <button class="button primary apply" id="apply"><i data-icon="tune"></i>Apply correction</button>
+        </div>
+      </aside>
+    </div>
+    <section class="panel history">
+      <div class="panel-head"><div class="heading"><i data-icon="history"></i><h2>Correction history</h2><span id="count">0</span></div>
+        <div class="history-buttons"><button class="quiet" id="undo" disabled><i data-icon="undo"></i>Undo</button><button class="quiet" id="redo" disabled><i data-icon="redo"></i>Redo</button></div></div>
+      <div id="history-list"></div>
+    </section>
+    </div>
+    <div id="record-panel" role="tabpanel" aria-labelledby="tab-record" hidden>
+      <section class="intro">
+        <canvas class="studio-art" id="record-art" aria-hidden="true"></canvas>
+        <div class="intro-copy"><h1>Record vocals</h1><p>Capture a take, listen back, then tune it in the pitch editor.</p></div>
+      </section>
+      <section class="panel capture" aria-labelledby="mic-heading">
+        <div class="panel-head"><div class="heading"><i data-icon="mic"></i><h2 id="mic-heading">Microphone</h2></div><span class="capture-state" id="mic-state">Idle</span></div>
+        <div class="capture-body">
+          <div class="capture-display">
+            <div><div class="overline">Take duration</div><span id="rec-clock" role="timer" aria-label="Take duration">00:00.00</span></div>
+            <div class="input-level"><div class="overline">Input level</div><meter id="rec-level" min="-60" max="0" value="-60" aria-label="Microphone input level in decibels"></meter><div class="level-labels" aria-hidden="true"><span>−60 dB</span><span>0 dB</span></div></div>
+          </div>
+          <div class="capture-actions"><button class="button record-action" id="rec-start"><i data-icon="record"></i>Start recording</button><button class="button outline" id="rec-stop" disabled><i data-icon="stop"></i><span>Stop</span></button></div>
+          <fieldset id="monitor-panel" hidden><legend id="monitor-song">Headphone mix</legend>
+            <label><input type="checkbox" id="monitor-backing" checked>Play backing track</label>
+            <label><input type="checkbox" id="monitor-guide">Include original vocals</label>
+            <p class="rec-message">Use headphones to keep the backing track out of your microphone.</p>
+          </fieldset>
+          <p id="rec-status" class="rec-message" role="status">Press Start recording to use your microphone.</p>
+        </div>
+      </section>
+      <section class="panel draft" id="rec-draft" hidden aria-labelledby="draft-heading">
+        <div><div class="overline">Recorded take</div><h2 id="draft-heading"></h2><p class="rec-message" id="draft-meta"></p></div>
+        <div class="draft-actions"><button class="button outline" id="rec-preview" aria-pressed="false"><i data-icon="play"></i>Listen back</button><button class="button primary" id="rec-use">Open in pitch editor<i data-icon="next"></i></button></div>
+      </section>
+    </div>
+    <div id="stems-panel" role="tabpanel" aria-labelledby="tab-stems" hidden>
+      <section class="intro">
+        <canvas class="studio-art" aria-hidden="true"></canvas>
+        <div class="intro-copy"><h1>Backing track</h1><p>Separate a song into accompaniment and vocals for your cover.</p>
+          <div class="actions"><button class="button primary" id="pick-song"><i data-icon="upload"></i>Choose song</button><button class="button outline" id="cancel-split" hidden>Cancel extraction</button></div>
+          <input id="song-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm,.aiff" hidden>
+        </div>
+      </section>
+      <section class="panel split-status"><p id="split-status" role="status">Choose a full song to extract its backing track on this device.</p><progress id="split-progress" aria-label="Extraction progress" hidden></progress></section>
+      <section id="stem-results" class="panel" hidden aria-labelledby="stem-song">
+        <div class="panel-head"><div class="heading"><i data-icon="sliders"></i><h2 id="stem-song"></h2></div></div>
+        <div class="stem-row"><div><h2>Backing track</h2><audio id="backing-audio" controls aria-label="Preview backing track"></audio></div><div class="draft-actions">
+          <button class="button primary" id="record-with-song"><i data-icon="mic"></i>Record with backing</button><a class="button outline stem-save" id="backing-save" download>Save WAV</a></div></div>
+        <div class="stem-row"><div><h2>Original vocals</h2><audio id="vocals-audio" controls aria-label="Preview original vocals"></audio></div><div class="draft-actions">
+          <button class="button outline" id="edit-guide" aria-controls="stem-melody" aria-expanded="false"><i data-icon="timeline"></i>Vocal notes</button><a class="button outline stem-save" id="vocals-save" download>Save WAV</a></div></div>
+        <div id="stem-melody" hidden><p class="rec-message" id="melody-hint"></p><div id="melody-notes"></div></div>
+      </section>
+      <p class="model-note">Separation uses the bundled Demucs model for personal and research use.</p>
+    </div>
+    <footer><span><i data-icon="lock"></i>Audio stays on this device</span><span class="reference">Pitch reference <b>A4 = 440 Hz</b></span></footer>
+  </main>
+  <dialog id="help-dialog"><div class="dialog-head"><h2>Editor shortcuts</h2><button class="icon" id="close-help" aria-label="Close shortcuts"><i data-icon="close"></i></button></div>
+    <dl><div><dt>Play / pause</dt><dd><kbd>Space</kbd></dd></div><div><dt>Loop selection</dt><dd><kbd>L</kbd></dd></div><div><dt>Previous / next note</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div><div><dt>Lower / raise target</dt><dd><kbd>↓</kbd> <kbd>↑</kbd></dd></div><div><dt>Apply correction</dt><dd><kbd>Enter</kbd></dd></div><div><dt>Undo / redo</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd> / <kbd>Shift Z</kbd></dd></div></dl>
+    <p>Click a note or drag across the pitch timeline to select a passage. Use the start and end fields for precise timing.</p>
+  </dialog>
+  <script src="./dsp.js"></script><script src="./demo.js"></script><script src="./app.js"></script><script src="./stems.js"></script><script src="./recorder.js"></script>
+</body></html>
